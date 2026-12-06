@@ -8,7 +8,7 @@ Your Zen Garden plants, coins, unlocked plants, Adventure level, minigames and S
 - **Other apps:** use **Pick...** to back up any installed third-party app or game the same way.
 - **Tested:** backup and restore of PvZ onto a fresh install, on a Redmi Note 13 with HyperOS 2.0 ([see the example runs](#example-run)).
 
-![Zen Garden Backup main window](docs/screenshots/zen-garden-backup-main.png)
+![Zen Garden Backup main window](docs/screenshots/zen-garden-backup-window.png)
 
 *Zen Garden Backup is an unofficial fan-made tool. It is not affiliated with or endorsed by Electronic Arts, PopCap Games or Xiaomi. Plants vs. Zombies is a trademark of Electronic Arts Inc.*
 
@@ -28,6 +28,9 @@ No. The tool only uses ADB and the phone's own MIUI Backup app.
 
 **Will reinstalling PvZ delete my progress?**
 Yes, uninstalling deletes the game's data. Back up first, then restore after reinstalling. See the example run below, where a Zen Garden came back after a fresh install.
+
+**PvZ force-closes a few seconds after I tap Continue. Can it fix that?**
+Usually, yes. That crash is a bug in the game, and [REPAIR SAVE](#repair-a-save-that-crashes-pvz) fixes the saved game.
 
 **Does it work on Samsung, Pixel or other phones?**
 No. It relies on the MIUI / HyperOS local backup feature.
@@ -128,6 +131,23 @@ On the phone: open the **Restore** tab, choose the dated backup, confirm Plants 
 
 > **Tip:** Plants vs. Zombies blocks screen capture over USB (`adb screencap` and screen mirroring show a black screen). To capture the game, use the phone's own screenshot shortcut.
 
+## Repair a save that crashes PvZ
+
+**Symptom:** you open a saved game (for example Survival: Endless), tap **Continue**, and the game force-closes a few seconds later, every time.
+
+**Cause:** a bug in Plants vs. Zombies FREE. When you leave a level with coins still lying on the lawn, the game saves each coin together with a memory address. It doesn't fix that address when it loads the save. After you tap Continue, collecting one of those coins makes the game read invalid memory, so it crashes (`SIGSEGV` in `Coin::ScoreCoin`).
+
+**Fix:**
+
+1. Click **BACK UP** to take a fresh backup, so no progress is lost.
+2. Click **REPAIR SAVE** and choose that backup's `.zip`.
+3. The tool checks every saved game in the backup and marks any coins left on the lawn as already collected. It writes a repaired copy to `<Save to>\<date>-repaired\`. The original zip is not changed.
+4. Answer **Yes** to restore the repaired copy, then finish the restore on the phone as in [Restore](#restore).
+
+You only lose the few coins that were on the lawn. To avoid the bug, collect any coins before you leave a level.
+
+The repair only changes a save when it recognizes the board layout: Plant, Projectile, Coin and LawnMower records of the expected sizes, one after another. Anything else is left untouched and reported in the log. Tested on PvZ FREE 3.19.0 (64-bit), where repairing a crashing Survival: Endless save fixed the crash.
+
 ## Notes and limitations
 
 - This tool depends on MIUI/HyperOS's local-backup feature and is not a general Android backup solution.
@@ -149,8 +169,8 @@ docs/screenshots/               README images
 src/ZenGardenBackup/
 ├── Program.cs                  entry point
 ├── Android/                    adb wrapper: Adb, AdbResult, DeviceInfo
-├── Backup/                     MIUI backup zip parsing and save-data extraction
-├── UI/                         MainForm (backup/restore flow), PackagePicker
+├── Backup/                     MIUI backup zip parsing, save-data extraction, PvZ save repair
+├── UI/                         MainForm (backup / restore / repair flows), PackagePicker
 └── Utilities/                  formatting helpers
 ```
 

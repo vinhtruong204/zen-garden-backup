@@ -26,6 +26,7 @@ public sealed class MainForm : Form
     readonly Label _status = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
     readonly Button _btnBackup = new() { Text = "BACK UP", Dock = DockStyle.Fill, Height = 52 };
     readonly Button _btnRestore = new() { Text = "RESTORE", Dock = DockStyle.Fill, Height = 52 };
+    readonly Button _btnRepair = new() { Text = "REPAIR SAVE", Dock = DockStyle.Fill, Height = 52 };
     readonly Button _btnCancel = new() { Text = "Cancel", Dock = DockStyle.Fill, Enabled = false };
     readonly TextBox _log = new()
     {
@@ -113,20 +114,27 @@ public sealed class MainForm : Form
         root.Controls.Add(refresh, 2, 3);
 
         // action buttons
-        var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Padding = new Padding(0, 6, 0, 6) };
-        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
-        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
-        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
+        var actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Padding = new Padding(0, 6, 0, 6) };
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30));
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30));
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 15));
 
         _btnBackup.Font = new Font(Font.FontFamily, 11f, FontStyle.Bold);
         _btnRestore.Font = new Font(Font.FontFamily, 11f, FontStyle.Bold);
         _btnBackup.Click += async (_, _) => await RunGuarded(BackupAsync);
         _btnRestore.Click += async (_, _) => await RunGuarded(RestoreAsync);
+        _btnRepair.Font = new Font(Font.FontFamily, 10f, FontStyle.Bold);
+        _btnRepair.Click += async (_, _) => await RunGuarded(RepairAsync);
+        new ToolTip().SetToolTip(_btnRepair,
+            "Plants vs. Zombies: fix a saved game that force-closes after Continue.\n" +
+            "Makes a repaired copy of a backup; the original zip is not changed.");
         _btnCancel.Click += (_, _) => { _cts?.Cancel(); Log("Cancel requested..."); };
 
         actions.Controls.Add(_btnBackup, 0, 0);
         actions.Controls.Add(_btnRestore, 1, 0);
-        actions.Controls.Add(_btnCancel, 2, 0);
+        actions.Controls.Add(_btnRepair, 2, 0);
+        actions.Controls.Add(_btnCancel, 3, 0);
         root.Controls.Add(actions, 0, 4);
         root.SetColumnSpan(actions, 3);
 
@@ -197,7 +205,7 @@ public sealed class MainForm : Form
     void SetBusy(bool busy)
     {
         if (InvokeRequired) { BeginInvoke(() => SetBusy(busy)); return; }
-        _btnBackup.Enabled = _btnRestore.Enabled = !busy;
+        _btnBackup.Enabled = _btnRestore.Enabled = _btnRepair.Enabled = !busy;
         _btnCancel.Enabled = busy;
         Cursor = busy ? Cursors.AppStarting : Cursors.Default;
     }
@@ -437,6 +445,13 @@ public sealed class MainForm : Form
 
         if (confirm != DialogResult.Yes) { Log("Cancelled at confirmation."); return; }
 
+        await PushForRestoreAsync(adb, zipPath, ct);
+    }
+
+    /// <summary>Copies a backup zip into the phone's MIUI backup folder and opens MIUI Backup.</summary>
+    async Task PushForRestoreAsync(Adb adb, string zipPath, CancellationToken ct)
+    {
+
         // MIUI only lists files named like 20260905_170621.zip
         var name = Path.GetFileName(zipPath);
         if (!Regex.IsMatch(name, @"^\d{8}_\d{6}\.zip$", RegexOptions.IgnoreCase))
@@ -469,6 +484,80 @@ public sealed class MainForm : Form
         Log("     4. Leave the phone alone until it finishes");
         Log("");
         Log("== ARCHIVE IS ON THE PHONE - finish the restore on the device ==");
+    }
+
+    // ----------------------------------------------------------- REPAIR SAVE
+
+    async Task RepairAsync(CancellationToken ct)
+    {
+        _log.Clear();
+        Log("=== REPAIR SAVE (Plants vs. Zombies) ===");
+
+        string zipPath;
+        using (var d = new OpenFileDialog
+        {
+            Title = "Choose the backup zip to repair",
+            Filter = "MIUI backup (*.zip)|*.zip|All files|*.*",
+            InitialDirectory = Directory.Exists(_destBox.Text) ? _destBox.Text : null,
+        })
+        {
+            if (d.ShowDialog(this) != DialogResult.OK) { Log("Cancelled at file picker."); return; }
+            zipPath = d.FileName;
+        }
+
+        Log($"Archive: {zipPath}");
+        var info = BackupArchive.Inspect(zipPath);
+        Log($"  contains: {string.Join(", ", info.Packages)}");
+
+        // A new MIUI-style name, so the phone lists the repaired copy as a separate backup.
+        var stamp = DateTime.Now;
+        var name = $"{stamp:yyyyMMdd_HHmmss}";
+        var dest = _destBox.Text.Trim();
+        var baseDir = dest.Length > 0 ? dest : Path.GetDirectoryName(Path.GetFullPath(zipPath))!;
+        var folder = Path.Combine(baseDir, $"{name}-repaired");
+        var outZip = Path.Combine(folder, $"{name}.zip");
+
+        Log("Checking saved games...");
+        int repaired;
+        try
+        {
+            repaired = await Task.Run(() => BackupArchive.RepairPvzSaves(zipPath, outZip, stamp, Log, ct), ct);
+        }
+        catch
+        {
+            try { if (Directory.Exists(folder)) Directory.Delete(folder, true); } catch { /* best effort */ }
+            throw;
+        }
+
+        if (repaired == 0)
+        {
+            Log("");
+            Log("== NOTHING TO REPAIR - no file was written ==");
+            MessageBox.Show(this, "No saved game in this backup needed repairing.\n\nNo file was written.",
+                "Repair save", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        Log($"Repaired {repaired} saved game{(repaired == 1 ? "" : "s")}.");
+        Log($"  repaired copy:        {outZip}");
+        Log($"  original (unchanged): {zipPath}");
+
+        var restore = MessageBox.Show(this,
+            "The repaired backup is ready. Restore it to the phone now?\n\n" +
+            "MIUI restore replaces the game's current data with this backup, so any progress newer " +
+            "than the original backup will be lost. If you've played since, back up first and repair that backup instead.",
+            "Repair save", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
+
+        if (restore != DialogResult.Yes)
+        {
+            Log("");
+            Log("== DONE == restore the repaired zip later with RESTORE.");
+            OpenFolder(folder);
+            return;
+        }
+
+        var adb = await RequireReadyDeviceAsync(ct);
+        await PushForRestoreAsync(adb, outZip, ct);
     }
 
     static void OpenFolder(string path)

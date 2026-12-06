@@ -1,6 +1,7 @@
 using System.Formats.Tar;
 using System.IO.Compression;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace ZenGardenBackup.Backup;
@@ -143,6 +144,161 @@ public static class BackupArchive
         }
 
         return written;
+    }
+
+    /// <summary>
+    /// Runs <see cref="PvzSaveRepair"/> on every saved game (files/userdata/game*_*.dat) in the
+    /// backup. If any file changed, writes a copy of the backup to <paramref name="outZip"/> and
+    /// stamps its descript.xml with <paramref name="stamp"/>, so that the phone lists it as a
+    /// new backup. The input zip is never modified. Returns the number of files repaired.
+    /// </summary>
+    public static int RepairPvzSaves(string inZip, string outZip, DateTime stamp, Action<string> log, CancellationToken ct)
+    {
+        using var zin = ZipFile.OpenRead(inZip);
+        var bakEntry = zin.Entries.FirstOrDefault(e => e.FullName.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidDataException("No .bak payload inside the zip.");
+        if (bakEntry.Length > int.MaxValue - 64)
+            throw new InvalidDataException("The backup payload is too large to repair (over 2 GB).");
+
+        var bak = new byte[bakEntry.Length];
+        using (var s = bakEntry.Open()) s.ReadExactly(bak);
+        ct.ThrowIfCancellationRequested();
+
+        int tarStart = FindTarStart(bak);
+        int repaired = 0, saves = 0;
+
+        foreach (var (name, offset, length) in TarFiles(bak, tarStart))
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!Regex.IsMatch(name, @"^apps/[^/]+/f/userdata/game\d+_\d+\.dat$")) continue;
+            saves++;
+
+            var file = bak.AsSpan(offset, length).ToArray();
+            var result = PvzSaveRepair.Repair(file);
+            log($"  {Path.GetFileName(name)}: {result.Message}");
+
+            if (result.Outcome == PvzSaveRepair.Outcome.Repaired)
+            {
+                file.CopyTo(bak, offset); // same length, so no tar header changes
+                repaired++;
+            }
+        }
+
+        if (saves == 0) log("  no saved games found in this backup.");
+        if (repaired == 0) return 0;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outZip))!);
+        using var zout = ZipFile.Open(outZip, ZipArchiveMode.Create);
+        foreach (var e in zin.Entries)
+        {
+            ct.ThrowIfCancellationRequested();
+            byte[] data;
+            if (e == bakEntry)
+            {
+                data = bak;
+            }
+            else
+            {
+                using var ms = new MemoryStream();
+                using (var s = e.Open()) s.CopyTo(ms);
+                data = ms.ToArray();
+                if (e.FullName == "descript.xml")
+                {
+                    var ms2 = new DateTimeOffset(stamp).ToUnixTimeMilliseconds();
+                    var xml = Regex.Replace(Encoding.UTF8.GetString(data), @"<date>\d+</date>", $"<date>{ms2}</date>");
+                    data = Encoding.UTF8.GetBytes(xml);
+                }
+            }
+
+            var ne = zout.CreateEntry(e.FullName, CompressionLevel.Optimal);
+            ne.LastWriteTime = e.LastWriteTime;
+            using var w = ne.Open();
+            w.Write(data);
+        }
+
+        return repaired;
+    }
+
+    /// <summary>Finds the start of the tar stream: just after the 4 ANDROID BACKUP header lines.</summary>
+    static int FindTarStart(byte[] bak)
+    {
+        var marker = "ANDROID BACKUP\n"u8;
+        int start = bak.AsSpan(0, Math.Min(bak.Length, 8192)).IndexOf(marker);
+        if (start < 0) throw new InvalidDataException("ANDROID BACKUP header not found inside the .bak.");
+
+        int pos = start, lines = 0;
+        var header = new List<string>();
+        var sb = new StringBuilder();
+        while (lines < 4 && pos < bak.Length)
+        {
+            byte b = bak[pos++];
+            if (b == '\n') { header.Add(sb.ToString()); sb.Clear(); lines++; }
+            else sb.Append((char)b);
+        }
+
+        if (header.Count < 4 || header[2] != "0" || !string.Equals(header[3], "none", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("This backup's payload is compressed or encrypted, so it can't be repaired.");
+        return pos;
+    }
+
+    /// <summary>
+    /// Lists the regular files in a ustar stream with the offset and length of their data.
+    /// Handles pax ('x') and GNU long-name ('L') entries, which set the next file's name.
+    /// </summary>
+    static IEnumerable<(string Name, int Offset, int Length)> TarFiles(byte[] b, int pos)
+    {
+        string? pendingName = null;
+        while (pos + 512 <= b.Length)
+        {
+            if (b.AsSpan(pos, 512).IndexOfAnyExcept((byte)0) < 0) yield break; // end-of-archive block
+
+            string name = Ascii(b, pos, 100);
+            string prefix = Ascii(b, pos + 345, 155);
+            long size = ParseOctal(b, pos + 124, 12);
+            char type = (char)b[pos + 156];
+            int data = pos + 512;
+            if (size < 0 || data + size > b.Length) throw new InvalidDataException("Damaged tar stream in the backup.");
+
+            if (type == 'x')
+            {
+                foreach (var rec in Encoding.UTF8.GetString(b, data, (int)size).Split('\n'))
+                {
+                    int sp = rec.IndexOf(' '), eq = rec.IndexOf('=');
+                    if (sp > 0 && eq > sp && rec[(sp + 1)..eq] == "path") pendingName = rec[(eq + 1)..];
+                }
+            }
+            else if (type == 'L')
+            {
+                pendingName = Encoding.UTF8.GetString(b, data, (int)size).TrimEnd('\0');
+            }
+            else
+            {
+                var full = pendingName ?? (prefix.Length > 0 ? prefix + "/" + name : name);
+                pendingName = null;
+                if (type is '0' or '\0') yield return (full, data, (int)size);
+            }
+
+            pos = data + (int)((size + 511) / 512 * 512);
+        }
+    }
+
+    static string Ascii(byte[] b, int at, int len)
+    {
+        var span = b.AsSpan(at, len);
+        int nul = span.IndexOf((byte)0);
+        return Encoding.UTF8.GetString(nul < 0 ? span : span[..nul]);
+    }
+
+    static long ParseOctal(byte[] b, int at, int len)
+    {
+        long v = 0;
+        foreach (var c in b.AsSpan(at, len))
+        {
+            if (c is (byte)' ' or 0) { if (v > 0) break; continue; }
+            if (c < '0' || c > '7') return -1;
+            v = v * 8 + (c - '0');
+        }
+        return v;
     }
 
     /// <summary>
