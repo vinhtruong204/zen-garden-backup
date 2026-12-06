@@ -80,26 +80,26 @@ The app remembers these three settings under your local application-data folder.
 The result is one folder per backup, named after the MIUI archive:
 
 ```text
-<Save to>\20261206_115625\
-├── 20261206_115625.zip   ← restoreable MIUI backup
+<Save to>\20261206_123909\
+├── 20261206_123909.zip   ← restoreable MIUI backup
 └── SAVE-DATA-ONLY\       ← extracted app data (databases, files, shared_prefs)
 ```
 
 ### Example run
 
-Backing up Plants vs. Zombies FREE on a Redmi Note 13 (`23129RAA4G`, HyperOS 2.0); the whole run took about 2½ minutes.
+Backing up Plants vs. Zombies FREE on a Redmi Note 13 (`23129RAA4G`, HyperOS 2.0); the whole run took about 1½ minutes.
 
 After **BACK UP**, the tool opens MIUI Backup on the phone and waits for a new archive:
 
-![Tool waiting for the phone-side backup](docs/screenshots/backup-1-waiting.png)
+![Tool waiting for the phone-side backup](docs/screenshots/backup-tool-waiting.png)
 
 On the phone: only Plants vs. Zombies FREE is selected, the backup runs, and it finishes:
 
-![Phone: select the app, backing up, done](docs/screenshots/backup-2-phone.png)
+![Phone: select the app, backing up, done](docs/screenshots/backup-phone.png)
 
 The tool detects the new archive, waits until it stops growing, copies it to the PC with a byte-for-byte size check, confirms the package is in the archive, and extracts the save data:
 
-![Tool after a completed backup](docs/screenshots/backup-3-done.png)
+![Tool after a completed backup](docs/screenshots/backup-tool-done.png)
 
 ## Restore
 
@@ -112,17 +112,17 @@ The tool detects the new archive, waits until it stops growing, copies it to the
 
 ### Example run
 
-Restoring the backup above onto a freshly reinstalled Plants vs. Zombies FREE, on the same phone. The app must be installed before you restore.
+Restoring the backup above (`20261206_123909`) on the same phone. The app must be installed before you restore.
 
 The tool copies the selected archive to the phone, checks that the copy matches byte-for-byte, and opens MIUI Backup:
 
-![Tool after pushing the archive to the phone](docs/screenshots/restore-1-pushed.png)
+![Tool after pushing the archive to the phone](docs/screenshots/restore-tool-pushed.png)
 
 On the phone: open the **Restore** tab, choose the dated backup, confirm Plants vs. Zombies FREE is selected, and tap **Restore**:
 
-![Phone: choose the backup, select the app, restore done](docs/screenshots/restore-2-phone.png)
+![Phone: choose the backup, select the app, restore done](docs/screenshots/restore-phone.png)
 
-The progress came back. After the restore, the reinstalled game opens with the saved Zen Garden: the plants and the item stock (fertilizer ×18, bug spray ×19, chocolate ×10) are all there:
+**Tested on a fresh install:** in an earlier run, PvZ was uninstalled and reinstalled, then a backup was restored the same way. The progress came back: the game opened with the saved Zen Garden, and the plants and item stock (fertilizer ×18, bug spray ×19, chocolate ×10) were all there:
 
 ![Zen Garden after restoring onto a fresh install](docs/screenshots/restore-3-zen-garden.jpg)
 
