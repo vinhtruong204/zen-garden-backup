@@ -146,6 +146,18 @@ On the phone: open the **Restore** tab, choose the dated backup, confirm Plants 
 
 You only lose the few coins that were on the lawn. To avoid the bug, collect any coins before you leave a level.
 
+### Example run
+
+Repairing the backup `20261206_130443`, whose Survival: Endless save crashed after Continue. The tool checks the four saved games in it and finds 3 coins left on the Endless lawn (`game1_13.dat`). The other saves need no repair. It writes the repaired copy and asks whether to restore it now:
+
+![Repair finished, asking whether to restore the repaired copy](docs/screenshots/repair-tool-prompt.png)
+
+Answering **No** keeps the repaired zip on the PC so you can restore it later with **RESTORE**:
+
+![Tool after the repair, with the repaired and original zip paths](docs/screenshots/repair-tool-done.png)
+
+Restoring this repaired copy fixed the crash: Survival: Endless continued and played normally.
+
 The repair only changes a save when it recognizes the board layout: Plant, Projectile, Coin and LawnMower records of the expected sizes, one after another. Anything else is left untouched and reported in the log. Tested on PvZ FREE 3.19.0 (64-bit), where repairing a crashing Survival: Endless save fixed the crash.
 
 ## Notes and limitations
