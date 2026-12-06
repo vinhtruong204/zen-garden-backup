@@ -12,6 +12,12 @@ Your Zen Garden plants, coins, unlocked plants, Adventure level, minigames and S
 
 *Zen Garden Backup is an unofficial fan-made tool. It is not affiliated with or endorsed by Electronic Arts, PopCap Games or Xiaomi. Plants vs. Zombies is a trademark of Electronic Arts Inc.*
 
+## Download
+
+Get **`ZenGardenBackup.exe`** from the [latest release](https://github.com/vinhtruong204/zen-garden-backup/releases/latest). It's a single file for 64-bit Windows 10/11: no installer, and no .NET install needed. Just run it.
+
+The exe isn't code-signed, so Windows SmartScreen may show "Windows protected your PC" the first time. Click **More info → Run anyway**. Each release lists a SHA-256 checksum if you want to verify the download.
+
 ## FAQ
 
 **Can I transfer my Plants vs. Zombies save to a new phone?**
@@ -29,7 +35,7 @@ No. It relies on the MIUI / HyperOS local backup feature.
 ## Requirements
 
 - Windows 10 or later
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build or run from source
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), only if you build or run from source (the release exe doesn't need it)
 - [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools), including `adb.exe`
 - A MIUI or HyperOS Android phone that provides the local backup app
 - USB debugging enabled on the phone
@@ -48,7 +54,7 @@ No. It relies on the MIUI / HyperOS local backup feature.
 
 ## Run it
 
-Either double-click `Run.bat`, which builds a Release executable on its first run, or run:
+Run the downloaded `ZenGardenBackup.exe`. To run from source instead, double-click `Run.bat`, which builds a Release executable on its first run, or run:
 
 ```powershell
 dotnet run --project .\ZenGardenBackup.csproj
@@ -140,4 +146,10 @@ This project is licensed under the [MIT License](LICENSE).
 dotnet build .\ZenGardenBackup.csproj -c Release
 ```
 
-The output executable is `bin\Release\net10.0-windows\ZenGardenBackup.exe`.
+The output executable is `bin\Release\net10.0-windows\ZenGardenBackup.exe`. It needs the .NET 10 Desktop Runtime installed.
+
+To build the standalone single-file exe that's attached to releases:
+
+```powershell
+dotnet publish .\ZenGardenBackup.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o .\publish
+```
