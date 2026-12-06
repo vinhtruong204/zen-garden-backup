@@ -10,7 +10,7 @@
     <RootNamespace>ZenGardenBackup</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>Zen Garden Backup</Product>
     <Description>Back up and restore Android app data (Plants vs. Zombies saves) on MIUI / HyperOS phones.</Description>
   </PropertyGroup>
