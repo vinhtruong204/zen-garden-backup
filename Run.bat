@@ -1,10 +1,11 @@
 @echo off
-rem Launcher for the backup tool. Builds on first run if needed.
-set EXE=%~dp0bin\Release\net10.0-windows\ZenGardenBackup.exe
+rem Launcher for Zen Garden Backup. Builds on first run if needed.
+set PROJECT=%~dp0src\ZenGardenBackup\ZenGardenBackup.csproj
+set EXE=%~dp0src\ZenGardenBackup\bin\Release\net10.0-windows\ZenGardenBackup.exe
 
 if not exist "%EXE%" (
     echo Building...
-    dotnet build "%~dp0ZenGardenBackup.csproj" -c Release -v minimal || goto :failed
+    dotnet build "%PROJECT%" -c Release -v minimal || goto :failed
 )
 
 start "" "%EXE%"

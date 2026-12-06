@@ -57,7 +57,7 @@ No. It relies on the MIUI / HyperOS local backup feature.
 Run the downloaded `ZenGardenBackup.exe`. To run from source instead, double-click `Run.bat`, which builds a Release executable on its first run, or run:
 
 ```powershell
-dotnet run --project .\ZenGardenBackup.csproj
+dotnet run --project .\src\ZenGardenBackup
 ```
 
 In the application:
@@ -140,16 +140,30 @@ The progress came back. After the restore, the reinstalled game opens with the s
 
 This project is licensed under the [MIT License](LICENSE).
 
+## Project layout
+
+```text
+ZenGardenBackup.slnx            solution (open in Visual Studio / Rider, or `dotnet build` from the root)
+Run.bat                         build-if-needed launcher
+docs/screenshots/               README images
+src/ZenGardenBackup/
+├── Program.cs                  entry point
+├── Android/                    adb wrapper: Adb, AdbResult, DeviceInfo
+├── Backup/                     MIUI backup zip parsing and save-data extraction
+├── UI/                         MainForm (backup/restore flow), PackagePicker
+└── Utilities/                  formatting helpers
+```
+
 ## Build a release executable
 
 ```powershell
-dotnet build .\ZenGardenBackup.csproj -c Release
+dotnet build -c Release
 ```
 
-The output executable is `bin\Release\net10.0-windows\ZenGardenBackup.exe`. It needs the .NET 10 Desktop Runtime installed.
+The output executable is `src\ZenGardenBackup\bin\Release\net10.0-windows\ZenGardenBackup.exe`. It needs the .NET 10 Desktop Runtime installed.
 
 To build the standalone single-file exe that's attached to releases:
 
 ```powershell
-dotnet publish .\ZenGardenBackup.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o .\publish
+dotnet publish .\src\ZenGardenBackup -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o .\publish
 ```

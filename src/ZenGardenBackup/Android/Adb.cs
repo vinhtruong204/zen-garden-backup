@@ -1,18 +1,8 @@
 using System.Diagnostics;
 using System.Text;
+using ZenGardenBackup.Utilities;
 
-namespace ZenGardenBackup;
-
-public sealed record AdbResult(int ExitCode, string StdOut, string StdErr)
-{
-    public bool Ok => ExitCode == 0;
-    public string All => (StdOut + "\n" + StdErr).Trim();
-}
-
-public sealed record DeviceInfo(string Serial, string State, string Model)
-{
-    public bool IsReady => State == "device";
-}
+namespace ZenGardenBackup.Android;
 
 /// <summary>Thin wrapper around the adb executable.</summary>
 public sealed class Adb(string exePath)

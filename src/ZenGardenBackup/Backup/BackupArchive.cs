@@ -3,21 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 
-namespace ZenGardenBackup;
-
-public static class Fmt
-{
-    public static string Bytes(long n)
-    {
-        string[] u = ["B", "KB", "MB", "GB", "TB"];
-        double d = n;
-        int i = 0;
-        while (d >= 1024 && i < u.Length - 1) { d /= 1024; i++; }
-        return i == 0 ? $"{n} {u[i]}" : $"{d:0.##} {u[i]}";
-    }
-}
-
-public sealed record BackupInfo(string ZipPath, List<string> Packages, string? BakEntryName, long BakSize);
+namespace ZenGardenBackup.Backup;
 
 /// <summary>
 /// Reads a MIUI "AllBackup" zip. Each zip holds descript.xml plus one .bak per app.
