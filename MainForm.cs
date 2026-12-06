@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 
-namespace PvzBackupTool;
+namespace ZenGardenBackup;
 
 public sealed class MainForm : Form
 {
@@ -9,6 +9,11 @@ public sealed class MainForm : Form
     const string BackupActivity = "com.miui.backup/.local.LocalHomeActivity";
 
     static readonly string SettingsPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "ZenGardenBackup", "settings.txt");
+
+    // Settings location used before the project was renamed to Zen Garden Backup.
+    static readonly string LegacySettingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PvzBackupTool", "settings.txt");
 
@@ -35,7 +40,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "Android App Data Backup / Restore (MIUI - HyperOS)";
+        Text = "Zen Garden Backup - Android app data backup / restore (MIUI - HyperOS)";
         MinimumSize = new Size(760, 560);
         Size = new Size(880, 660);
         StartPosition = FormStartPosition.CenterScreen;
@@ -144,8 +149,9 @@ public sealed class MainForm : Form
 
         try
         {
-            if (!File.Exists(SettingsPath)) return;
-            foreach (var line in File.ReadAllLines(SettingsPath))
+            var path = File.Exists(SettingsPath) ? SettingsPath : LegacySettingsPath;
+            if (!File.Exists(path)) return;
+            foreach (var line in File.ReadAllLines(path))
             {
                 var i = line.IndexOf('=');
                 if (i <= 0) continue;

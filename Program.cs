@@ -1,4 +1,4 @@
-namespace PvzBackupTool;
+namespace ZenGardenBackup;
 
 static class Program
 {

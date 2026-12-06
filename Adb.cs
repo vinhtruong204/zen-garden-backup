@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace PvzBackupTool;
+namespace ZenGardenBackup;
 
 public sealed record AdbResult(int ExitCode, string StdOut, string StdErr)
 {

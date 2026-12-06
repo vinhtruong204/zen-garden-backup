@@ -1,10 +1,10 @@
 @echo off
 rem Launcher for the backup tool. Builds on first run if needed.
-set EXE=%~dp0bin\Release\net10.0-windows\PvzBackupTool.exe
+set EXE=%~dp0bin\Release\net10.0-windows\ZenGardenBackup.exe
 
 if not exist "%EXE%" (
     echo Building...
-    dotnet build "%~dp0PvzBackupTool.csproj" -c Release -v minimal || goto :failed
+    dotnet build "%~dp0ZenGardenBackup.csproj" -c Release -v minimal || goto :failed
 )
 
 start "" "%EXE%"

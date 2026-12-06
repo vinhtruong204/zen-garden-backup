@@ -1,10 +1,30 @@
-# PvzBackupTool
+# Zen Garden Backup — Plants vs. Zombies save backup for Xiaomi phones
 
-A Windows desktop utility for copying an Android app backup from a MIUI/HyperOS phone to a PC, and putting it back for restoration. It opens the phone's built-in MIUI backup screen; you complete the actual backup or restore on the phone.
+Back up your **Plants vs. Zombies (PvZ 1)** progress from a Xiaomi, Redmi or POCO phone (MIUI / HyperOS) to your Windows PC, and restore it later — after reinstalling the game, resetting the phone, or moving to a new Xiaomi device. **No root needed.**
 
-The default package is the original Plants vs. Zombies Android package (`com.ea.game.pvzfree_row`), but you can select any installed third-party app.
+Your Zen Garden plants, coins, unlocked plants, Adventure level, minigames and Survival progress all live in the game's app data, which normal Google Play / cloud backups often don't keep. Zen Garden Backup uses the phone's built-in MIUI Backup feature to save that data, copies the archive to your PC, and verifies it.
 
-![PvzBackupTool main window](docs/screenshots/main-window-ready.png)
+- **Default game:** *Plants vs. Zombies FREE* from Google Play (`com.ea.game.pvzfree_row`).
+- **Other apps:** use **Pick...** to back up any installed third-party app or game the same way.
+- **Tested:** backup and restore of PvZ onto a fresh install, on a Redmi Note 13 with HyperOS 2.0 ([see the example runs](#example-run)).
+
+![Zen Garden Backup main window](docs/screenshots/zen-garden-backup-main.png)
+
+*Zen Garden Backup is an unofficial fan-made tool. It is not affiliated with or endorsed by Electronic Arts, PopCap Games or Xiaomi. Plants vs. Zombies is a trademark of Electronic Arts Inc.*
+
+## FAQ
+
+**Can I transfer my Plants vs. Zombies save to a new phone?**
+Yes, if both phones are Xiaomi / Redmi / POCO devices with MIUI Backup. Back up on the old phone, install PvZ on the new one, then restore.
+
+**Do I need root?**
+No. The tool only uses ADB and the phone's own MIUI Backup app.
+
+**Will reinstalling PvZ delete my progress?**
+Yes, uninstalling deletes the game's data. Back up first, then restore after reinstalling. See the example run below, where a Zen Garden came back after a fresh install.
+
+**Does it work on Samsung, Pixel or other phones?**
+No. It relies on the MIUI / HyperOS local backup feature.
 
 ## Requirements
 
@@ -31,7 +51,7 @@ The default package is the original Plants vs. Zombies Android package (`com.ea.
 Either double-click `Run.bat`, which builds a Release executable on its first run, or run:
 
 ```powershell
-dotnet run --project .\PvzBackupTool.csproj
+dotnet run --project .\ZenGardenBackup.csproj
 ```
 
 In the application:
@@ -117,7 +137,7 @@ This project is licensed under the [MIT License](LICENSE).
 ## Build a release executable
 
 ```powershell
-dotnet build .\PvzBackupTool.csproj -c Release
+dotnet build .\ZenGardenBackup.csproj -c Release
 ```
 
-The output executable is `bin\Release\net10.0-windows\PvzBackupTool.exe`.
+The output executable is `bin\Release\net10.0-windows\ZenGardenBackup.exe`.
