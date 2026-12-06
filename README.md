@@ -51,6 +51,30 @@ The app remembers these three settings under your local application-data folder.
 4. Wait for the tool to detect that the resulting archive is finished writing. It copies the archive to the chosen PC folder, verifies the file size, and validates the archive.
 5. Where possible, it also extracts readable app data to `SAVE-DATA-ONLY` beside the archive. The original `.zip` is the restoreable backup—keep it.
 
+The result is one folder per backup, named after the MIUI archive:
+
+```text
+<Save to>\20261206_115625\
+├── 20261206_115625.zip   ← restoreable MIUI backup
+└── SAVE-DATA-ONLY\       ← extracted app data (databases, files, shared_prefs)
+```
+
+### Example run
+
+Backing up Plants vs. Zombies FREE on a Redmi Note 13 (`23129RAA4G`, HyperOS 2.0); the whole run took about 2½ minutes.
+
+After **BACK UP**, the tool opens MIUI Backup on the phone and waits for a new archive:
+
+![Tool waiting for the phone-side backup](docs/screenshots/backup-1-waiting.png)
+
+On the phone: only Plants vs. Zombies FREE is selected, the backup runs, and it finishes:
+
+![Phone: select the app, backing up, done](docs/screenshots/backup-2-phone.png)
+
+The tool detects the new archive, waits until it stops growing, copies it to the PC with a byte-for-byte size check, confirms the package is in the archive, and extracts the save data:
+
+![Tool after a completed backup](docs/screenshots/backup-3-done.png)
+
 ## Restore
 
 > **Warning:** restoring with MIUI replaces the selected app's current data. Back up any newer progress first.
@@ -59,6 +83,24 @@ The app remembers these three settings under your local application-data folder.
 2. Review the confirmation dialog and select **Yes**.
 3. The tool copies the archive to `/sdcard/MIUI/backup/AllBackup` on the phone and opens MIUI Backup.
 4. On the phone, open the indicated dated backup, select the app, and tap **Restore**. Leave the phone alone until it finishes.
+
+### Example run
+
+Restoring the backup above onto a freshly reinstalled Plants vs. Zombies FREE, on the same phone. The app must be installed before you restore.
+
+The tool copies the selected archive to the phone, checks that the copy matches byte-for-byte, and opens MIUI Backup:
+
+![Tool after pushing the archive to the phone](docs/screenshots/restore-1-pushed.png)
+
+On the phone: open the **Restore** tab, choose the dated backup, confirm Plants vs. Zombies FREE is selected, and tap **Restore**:
+
+![Phone: choose the backup, select the app, restore done](docs/screenshots/restore-2-phone.png)
+
+The progress came back. After the restore, the reinstalled game opens with the saved Zen Garden: the plants and the item stock (fertilizer ×18, bug spray ×19, chocolate ×10) are all there:
+
+![Zen Garden after restoring onto a fresh install](docs/screenshots/restore-3-zen-garden.jpg)
+
+> **Tip:** Plants vs. Zombies blocks screen capture over USB (`adb screencap` and screen mirroring show a black screen). To capture the game, use the phone's own screenshot shortcut.
 
 ## Notes and limitations
 
